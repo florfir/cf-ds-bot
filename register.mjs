@@ -67,7 +67,11 @@ const res = await fetch(url, {
         }
       ]
     }
-  ]),
+  ].map((cmd) => ({
+    ...cmd,
+    integration_types: [0, 1],
+    contexts: [0, 1, 2],
+  }))),
 });
 
 console.log(res.status, await res.text());

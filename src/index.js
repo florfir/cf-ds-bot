@@ -122,7 +122,7 @@ app.post('/interactions', async (c) => {
         }
 
         if(!statusResponse.ok) {
-          return baseMessage(c, `У респонса статус не ок\n-# код (если есть) ${statusResponse.status}`);
+          return baseMessage(c, `У респонса статус не ок\n-# код (если есть) ${statusResponse.status} ${statusResponse.statusText()}`);
         }
 
         const statusText = await statusResponse.text(); // not Response.StatusText
