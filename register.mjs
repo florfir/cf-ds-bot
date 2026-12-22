@@ -15,6 +15,7 @@ const res = await fetch(url, {
   body: JSON.stringify([
     { name: 'nya', description: 'nya~', type: 1 },
     { name: 'дехаб', description: 'когда дехаб', type: 1},
+    { name: 'amberonline', description: 'я не придумал', type: 1 },
     {
       name: 'выбери',
       description: 'не придумал',

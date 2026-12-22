@@ -53,7 +53,7 @@ app.post('/interactions', async (c) => {
       case 'nya':
         return c.json({
           type: 4,
-          data: { content: 'nya~' },
+          data: { content: 'nya' },
         });
       case 'дехаб':
         return c.json({
@@ -110,6 +110,44 @@ app.post('/interactions', async (c) => {
         })());
 
         return c.json({ type: 5 });
+      case 'amberonline':
+        let statusResponse;
+        try {
+          statusResponse = await fetch(`http://amb1.dontusethis.larzed.icu:1212/status`,{
+            signal: AbortSignal.timeout(1500),
+          });
+        } catch (e) {
+          console.error(e)
+          return baseMessage(c, "Фетч упал");
+        }
+
+        if(!statusResponse.ok) {
+          return baseMessage(c, `У респонса статус не ок\n-# код (если есть) ${statusResponse.status}`);
+        }
+
+        const statusText = await statusResponse.text(); // not Response.StatusText
+        let parsed;
+
+        try {
+          parsed = JSON.parse(statusText);  
+        } catch {
+          return baseMessage(c, "Не удалось распарсить ответ сервера");
+        }
+
+        let runLevel;
+        switch (parsed["run_level"]) {
+          case 0:
+            runLevel = "Предраундовое лобби"
+            break;
+          case 1:
+            runLevel = "Раунд идет"
+            break;
+          case 2:
+            runLevel = "Послераундовое лобби"
+            break;
+        }
+
+        return baseMessage(c, `[${parsed["round_id"]}] ${parsed["name"]} - ${parsed["preset"]} ${parsed["players"]}/${parsed["soft_max_players"]}\nРанлевел: ${runLevel}`);
       case 'ip':
         if (userId != c.env.OWNER_ID) {
           return baseMessage(c, "Не дорос");
