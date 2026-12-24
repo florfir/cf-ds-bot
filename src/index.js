@@ -139,9 +139,27 @@ app.post('/interactions', async (c) => {
           case 0:
             runLevel = "Предраундовое лобби"
             break;
-          case 1:
-            runLevel = "Раунд идет"
+          case 1: {
+            runLevel = "Раунд идет";
+
+            const start = Date.parse(parsed["round_start_time"]);
+            if (Number.isNaN(start)) break;
+
+            const total = Math.max(0, Math.floor((Date.now() - start) / 60_000));
+            const fmt = (value, unit) =>
+              new Intl.NumberFormat("ru", { style: "unit", unit, unitDisplay: "long" })
+                .format(value)
+                .replace(/минута$/, "минуту");
+
+            const hours = Math.floor(total / 60);
+            const minutes = total % 60;
+            const parts = [];
+            if (hours) parts.push(fmt(hours, "hour"));
+            if (minutes || !hours) parts.push(fmt(minutes, "minute"));
+
+            runLevel += ` уже ${parts.join(" ")}`;
             break;
+          }
           case 2:
             runLevel = "Послераундовое лобби"
             break;
