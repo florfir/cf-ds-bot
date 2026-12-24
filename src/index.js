@@ -161,6 +161,8 @@ app.post('/interactions', async (c) => {
           }
         }
 
+        finalMessage +`\n\nВ данный момент я работаю на ноде ${c.req.raw.cf?.colo ?? '???'}`
+
         return baseMessage(c, finalMessage);
       case 'amberonline':
         let statusResponse;
