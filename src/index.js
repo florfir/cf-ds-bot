@@ -4,7 +4,14 @@ import { baseMessage, hiddenMessage } from './response.js'
 
 const app = new Hono();
 
-app.notFound((c)=>{
+const amberMirrors = [
+  { name: "Россия", addr: "http://amb2.dontusethis.larzed.icu:1212" },
+  { name: "Швеция", addr: "http://amb1.dontusethis.larzed.icu:1212" },
+  { name: "Швейцария", addr: "http://amb3.dontusethis.larzed.icu:1212" },
+  { name: "Латвия", addr: "http://amb4.dontusethis.larzed.icu:1212" }
+]
+
+app.notFound((c) => {
   return c.json({ status: 'not ok', message: 'Not found' }, 404)
 });
 
@@ -110,10 +117,55 @@ app.post('/interactions', async (c) => {
         })());
 
         return c.json({ type: 5 });
+      case 'amberping':
+        let idx = 0;
+        const statuses = new Array(amberMirrors.length);
+
+        const worker = async () => {
+          while (idx < amberMirrors.length) {
+            const i = idx++;
+            const mirror = amberMirrors[i];
+
+            try {
+              const start = performance.now();
+              const response = await fetch(`${mirror.addr}/status`, {
+                signal: AbortSignal.timeout(1500),
+              });
+              const ping = (performance.now() - start).toFixed(2);
+
+              if (!response.ok) {
+                statuses[i] = { mirror, failed: true };
+              } else {
+                statuses[i] = {
+                  mirror,
+                  failed: false,
+                  parsedStatus: await response.json(),
+                  ping,
+                };
+              }
+            } catch {
+              statuses[i] = { mirror, failed: true };
+            }
+          }
+        };
+
+        await Promise.all(Array.from({ length: 4 }, worker));
+
+        let finalMessage = '';
+
+        for (const s of statuses) {
+          if (s.failed) {
+            finalMessage += `🔴${s.mirror.name}\n`;
+          } else {
+            finalMessage += `🟢${s.mirror.name} - ${s.ping} ms\n`;
+          }
+        }
+
+        return baseMessage(c, finalMessage);
       case 'amberonline':
         let statusResponse;
         try {
-          statusResponse = await fetch(`http://amb1.dontusethis.larzed.icu:1212/status`,{
+          statusResponse = await fetch(`http://amb1.dontusethis.larzed.icu:1212/status`, {
             signal: AbortSignal.timeout(1500),
           });
         } catch (e) {
@@ -121,7 +173,7 @@ app.post('/interactions', async (c) => {
           return baseMessage(c, "Фетч упал");
         }
 
-        if(!statusResponse.ok) {
+        if (!statusResponse.ok) {
           return baseMessage(c, `У респонса статус не ок\n-# код (если есть) ${statusResponse.status} ${statusResponse.statusText}`);
         }
 
@@ -129,7 +181,7 @@ app.post('/interactions', async (c) => {
         let parsed;
 
         try {
-          parsed = JSON.parse(statusText);  
+          parsed = JSON.parse(statusText);
         } catch {
           return baseMessage(c, "Не удалось распарсить ответ сервера");
         }

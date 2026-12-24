@@ -13,10 +13,11 @@ const res = await fetch(url, {
     'Content-Type': 'application/json',
   },
   body: JSON.stringify([
-    { name: 'nya', description: 'nya~', type: 1 },
-    { name: 'дехаб', description: 'когда дехаб', type: 1},
-    { name: 'amberonline', description: 'я не придумал', type: 1 },
-    {
+    //{ name: 'nya', description: 'nya~', type: 1 },
+    //{ name: 'дехаб', description: 'когда дехаб', type: 1},
+    { name: 'amberonline', description: 'Посмотреть статус амбера', type: 1 },
+    { name: 'amberping', description: 'Посмотреть пинг зеркал амбера', type: 1 },
+    /*{
       name: 'выбери',
       description: 'не придумал',
       type: 1,
@@ -66,7 +67,7 @@ const res = await fetch(url, {
           required: true
         }
       ]
-    }
+    }*/
   ].map((cmd) => ({
     ...cmd,
     integration_types: [0, 1],
