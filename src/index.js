@@ -73,7 +73,7 @@ async function mirrorsPing(mirrors, c) {
 
   for (const s of statuses) {
     if (s.failed) {
-      finalMessage += `🔴${s.mirror.name}\n`;
+      finalMessage += `🍺${s.mirror.name}\n`;
     } else {
       finalMessage += `🟢${s.mirror.name} - ${s.ping} ms\n`;
     }
