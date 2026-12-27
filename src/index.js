@@ -11,6 +11,13 @@ const amberMirrors = [
   { name: "Латвия", addr: "http://amb4.dontusethis.larzed.icu:1212" }
 ]
 
+const sapphireMirrors = [
+  { name: "Россия", addr: "http://amb2.dontusethis.larzed.icu:1222" },
+  { name: "Швеция", addr: "http://amb1.dontusethis.larzed.icu:1222" },
+  { name: "Швейцария", addr: "http://amb3.dontusethis.larzed.icu:1222" },
+  { name: "Латвия", addr: "http://amb4.dontusethis.larzed.icu:1222" }
+]
+
 app.notFound((c) => {
   return c.json({ status: 'not ok', message: 'Not found' }, 404)
 });
@@ -26,6 +33,115 @@ app.get('/204', () => new Response(null, { status: 204 }));
 
 app.get('/robots.txt', (c) => c.text(`User-agent: *
 Disallow: /`));
+
+// mirrorsPing([{ name: "test", addr: "http://1.2.3.4:1212" }], c)
+async function mirrorsPing(mirrors, c) {
+  let idx = 0;
+  const statuses = new Array(mirrors.length);
+
+  const worker = async () => {
+    while (idx < mirrors.length) {
+      const i = idx++;
+      const mirror = mirrors[i];
+
+      try {
+        const start = performance.now();
+        const response = await fetch(`${mirror.addr}/status`, {
+          signal: AbortSignal.timeout(2000),
+        });
+        const ping = (performance.now() - start).toFixed(2);
+
+        if (!response.ok) {
+          statuses[i] = { mirror, failed: true };
+        } else {
+          statuses[i] = {
+            mirror,
+            failed: false,
+            parsedStatus: await response.json(),
+            ping,
+          };
+        }
+      } catch {
+        statuses[i] = { mirror, failed: true };
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: 4 }, worker));
+
+  let finalMessage = '';
+
+  for (const s of statuses) {
+    if (s.failed) {
+      finalMessage += `🔴${s.mirror.name}\n`;
+    } else {
+      finalMessage += `🟢${s.mirror.name} - ${s.ping} ms\n`;
+    }
+  }
+
+  finalMessage += `\n\nВ данный момент я работаю на ноде ${c.req.raw.cf?.colo ?? '???'}`
+
+  return finalMessage;
+}
+
+// serverStatus("http://1.2.3.4:1212")
+async function serverStatus(baseUrl, c) {
+  let statusResponse;
+  try {
+    statusResponse = await fetch(`${baseUrl}/status`, {
+      signal: AbortSignal.timeout(1500),
+    });
+  } catch (e) {
+    console.error(e)
+    return baseMessage(c, "Фетч упал");
+  }
+
+  if (!statusResponse.ok) {
+    return baseMessage(c, `У респонса статус не ок\n-# код (если есть) ${statusResponse.status} ${statusResponse.statusText}`);
+  }
+
+  const statusText = await statusResponse.text(); // not Response.StatusText
+  let parsed;
+
+  try {
+    parsed = JSON.parse(statusText);
+  } catch {
+    return baseMessage(c, "Не удалось распарсить ответ сервера");
+  }
+
+  let runLevel;
+  switch (parsed["run_level"]) {
+    case 0:
+      runLevel = "Предраундовое лобби"
+      break;
+    case 1: {
+      runLevel = "Раунд идет";
+
+      const start = Date.parse(parsed["round_start_time"]);
+      if (Number.isNaN(start)) break;
+
+      const total = Math.max(0, Math.floor((Date.now() - start) / 60_000));
+      const fmt = (value, unit) =>
+        new Intl.NumberFormat("ru", { style: "unit", unit, unitDisplay: "long" })
+          .format(value)
+          .replace(/минута$/, "минуту");
+
+      const hours = Math.floor(total / 60);
+      const minutes = total % 60;
+      const parts = [];
+      if (hours) parts.push(fmt(hours, "hour"));
+      if (minutes || !hours) parts.push(fmt(minutes, "minute"));
+
+      runLevel += ` уже ${parts.join(" ")}`;
+      break;
+    }
+    case 2:
+      runLevel = "Послераундовое лобби"
+      break;
+  }
+
+  return baseMessage(c, `[${parsed["round_id"]}] ${parsed["name"]} - ${parsed["preset"]} ${parsed["players"]}/${parsed["soft_max_players"]}\nРанлевел: ${runLevel}`);
+}
 
 app.post('/interactions', async (c) => {
   const signature = c.req.header('X-Signature-Ed25519');
@@ -118,108 +234,13 @@ app.post('/interactions', async (c) => {
 
         return c.json({ type: 5 });
       case 'amberping':
-        let idx = 0;
-        const statuses = new Array(amberMirrors.length);
-
-        const worker = async () => {
-          while (idx < amberMirrors.length) {
-            const i = idx++;
-            const mirror = amberMirrors[i];
-
-            try {
-              const start = performance.now();
-              const response = await fetch(`${mirror.addr}/status`, {
-                signal: AbortSignal.timeout(2000),
-              });
-              const ping = (performance.now() - start).toFixed(2);
-
-              if (!response.ok) {
-                statuses[i] = { mirror, failed: true };
-              } else {
-                statuses[i] = {
-                  mirror,
-                  failed: false,
-                  parsedStatus: await response.json(),
-                  ping,
-                };
-              }
-            } catch {
-              statuses[i] = { mirror, failed: true };
-            }
-          }
-        };
-
-        await Promise.all(Array.from({ length: 4 }, worker));
-
-        let finalMessage = '';
-
-        for (const s of statuses) {
-          if (s.failed) {
-            finalMessage += `🔴${s.mirror.name}\n`;
-          } else {
-            finalMessage += `🟢${s.mirror.name} - ${s.ping} ms\n`;
-          }
-        }
-
-        finalMessage += `\n\nВ данный момент я работаю на ноде ${c.req.raw.cf?.colo ?? '???'}`
-
-        return baseMessage(c, finalMessage);
+        return baseMessage(c, await mirrorsPing(amberMirrors, c));
+      case 'sapphireping':
+        return baseMessage(c, await mirrorsPing(sapphireMirrors, c));
       case 'amberonline':
-        let statusResponse;
-        try {
-          statusResponse = await fetch(`http://amb1.dontusethis.larzed.icu:1212/status`, {
-            signal: AbortSignal.timeout(1500),
-          });
-        } catch (e) {
-          console.error(e)
-          return baseMessage(c, "Фетч упал");
-        }
-
-        if (!statusResponse.ok) {
-          return baseMessage(c, `У респонса статус не ок\n-# код (если есть) ${statusResponse.status} ${statusResponse.statusText}`);
-        }
-
-        const statusText = await statusResponse.text(); // not Response.StatusText
-        let parsed;
-
-        try {
-          parsed = JSON.parse(statusText);
-        } catch {
-          return baseMessage(c, "Не удалось распарсить ответ сервера");
-        }
-
-        let runLevel;
-        switch (parsed["run_level"]) {
-          case 0:
-            runLevel = "Предраундовое лобби"
-            break;
-          case 1: {
-            runLevel = "Раунд идет";
-
-            const start = Date.parse(parsed["round_start_time"]);
-            if (Number.isNaN(start)) break;
-
-            const total = Math.max(0, Math.floor((Date.now() - start) / 60_000));
-            const fmt = (value, unit) =>
-              new Intl.NumberFormat("ru", { style: "unit", unit, unitDisplay: "long" })
-                .format(value)
-                .replace(/минута$/, "минуту");
-
-            const hours = Math.floor(total / 60);
-            const minutes = total % 60;
-            const parts = [];
-            if (hours) parts.push(fmt(hours, "hour"));
-            if (minutes || !hours) parts.push(fmt(minutes, "minute"));
-
-            runLevel += ` уже ${parts.join(" ")}`;
-            break;
-          }
-          case 2:
-            runLevel = "Послераундовое лобби"
-            break;
-        }
-
-        return baseMessage(c, `[${parsed["round_id"]}] ${parsed["name"]} - ${parsed["preset"]} ${parsed["players"]}/${parsed["soft_max_players"]}\nРанлевел: ${runLevel}`);
+        return await serverStatus(amberMirrors[0].addr, c);
+      case 'sapphireonline':
+        return await serverStatus(sapphireMirrors[0].addr, c);
       case 'ip':
         if (userId != c.env.OWNER_ID) {
           return baseMessage(c, "Не дорос");

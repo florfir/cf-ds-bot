@@ -15,8 +15,10 @@ const res = await fetch(url, {
   body: JSON.stringify([
     //{ name: 'nya', description: 'nya~', type: 1 },
     //{ name: 'дехаб', description: 'когда дехаб', type: 1},
-    { name: 'amberonline', description: 'Посмотреть статус амбера', type: 1 },
-    { name: 'amberping', description: 'Посмотреть пинг зеркал амбера', type: 1 },
+    { name: 'amberonline', description: 'Посмотреть статус Amber', type: 1 },
+    { name: 'sapphireonline', description: 'Посмотреть статус Sapphire', type: 1 },
+    { name: 'amberping', description: 'Посмотреть пинг зеркал Amber', type: 1 },
+    { name: 'sapphireping', description: 'Посмотреть пинг зеркал Sapphire', type: 1 },
     /*{
       name: 'выбери',
       description: 'не придумал',
