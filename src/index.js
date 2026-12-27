@@ -129,7 +129,7 @@ app.post('/interactions', async (c) => {
             try {
               const start = performance.now();
               const response = await fetch(`${mirror.addr}/status`, {
-                signal: AbortSignal.timeout(1500),
+                signal: AbortSignal.timeout(2000),
               });
               const ping = (performance.now() - start).toFixed(2);
 
