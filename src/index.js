@@ -5,17 +5,15 @@ import { baseMessage, hiddenMessage } from './response.js'
 const app = new Hono();
 
 const amberMirrors = [
-  { name: "Россия", addr: "http://amb2.dontusethis.larzed.icu:1212" },
+  { name: "Россия", addr: "http://amb5.dontusethis.larzed.icu:1212" },
   { name: "Швеция", addr: "http://amb1.dontusethis.larzed.icu:1212" },
-  { name: "Швейцария", addr: "http://amb3.dontusethis.larzed.icu:1212" },
   { name: "Латвия", addr: "http://amb4.dontusethis.larzed.icu:1212" }
 ]
 
 const sapphireMirrors = [
-  { name: "Россия", addr: "http://amb2.dontusethis.larzed.icu:1222" },
+  { name: "Россия2", addr: "http://amb6.dontusethis.larzed.icu:1212" },
   { name: "Швеция", addr: "http://amb1.dontusethis.larzed.icu:1222" },
-  { name: "Швейцария", addr: "http://amb3.dontusethis.larzed.icu:1222" },
-  { name: "Латвия", addr: "http://amb4.dontusethis.larzed.icu:1222" }
+  { name: "Латвия2", addr: "http://amb7.dontusethis.larzed.icu:1212" }
 ]
 
 app.notFound((c) => {
